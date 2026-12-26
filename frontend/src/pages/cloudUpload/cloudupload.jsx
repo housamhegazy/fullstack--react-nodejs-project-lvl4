@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useGetUserProfileQuery } from "../../Redux/userApi";
 import Swal from "sweetalert2";
 import CloudUploadView from "./cloudUploadView";
+import { readListCache, writeListCache } from "../../utils/perf";
 
 const CloudinarUploud = () => {
   const navigate = useNavigate();
@@ -63,14 +64,27 @@ const CloudinarUploud = () => {
   };
   //======================================= FETCHING PAGE DATA =================================================
 
+  // useCache=false after upload/delete so stale cached images never flash back.
   const getImages = useCallback(
-    async (pageNumber = currentPage, newSortOrder = sortOrder) => {
+    async (pageNumber = currentPage, newSortOrder = sortOrder, useCache = true) => {
       // ✅ التحقق المبكر
       if (!user || !user._id) {
         setImagesLoading(false);
         return;
       }
-      setImagesLoading(true);
+      const cacheKey = `cloud-images-cache:${user._id}:${pageNumber}:${newSortOrder}`;
+      const cached = useCache ? readListCache(cacheKey) : null;
+      const hasCached =
+        cached && Array.isArray(cached.images) && cached.images.length > 0;
+      if (hasCached) {
+        // Render cached page instantly; the refetch below updates it.
+        setAllImgs(cached.images);
+        setTotalPages(cached.totalPages || 1);
+        setCurrentPage(cached.currentPage || pageNumber);
+        setImagesLoading(false);
+      } else {
+        setImagesLoading(true); // skeleton in the view while loading
+      }
       const orderParam = `&order=${newSortOrder}`;
       try {
         const result = await fetch(
@@ -87,13 +101,19 @@ const CloudinarUploud = () => {
           setAllImgs(alldata.images);
           setTotalPages(alldata.totalPages);
           setCurrentPage(alldata.currentPage); // قد يكون مهمًا إذا كانت هناك عمليات تحويل
+          writeListCache(cacheKey, {
+            images: alldata.images,
+            totalPages: alldata.totalPages,
+            currentPage: alldata.currentPage,
+          });
           console.log(alldata.message);
         } else if (result.status === 404) {
           // إذا لم يتم العثور على صور
           setAllImgs([]);
           setTotalPages(1);
           setCurrentPage(1);
-        } else {
+          writeListCache(cacheKey, { images: [], totalPages: 1, currentPage: 1 });
+        } else if (!hasCached) {
           // تعامل مع الحالة التي يكون فيها الرد غير متوقع
           setAllImgs([]);
           setTotalPages(1);
@@ -101,7 +121,7 @@ const CloudinarUploud = () => {
         }
       } catch (err) {
         console.error(err);
-        setError(err.message + " error uploading image");
+        if (!hasCached) setError(err.message + " error uploading image");
       } finally {
         setImagesLoading(false);
       }
@@ -187,7 +207,7 @@ const CloudinarUploud = () => {
         const data = await res.json(); // image link in cloudinary
         if (!res.ok)
           throw new Error(data.message + "حدث خطأ" || "حدث خطأ أثناء الرفع");
-        getImages(1);
+        getImages(1, sortOrder, false);
         Swal.fire({
           title: "added!",
           text: "Your image has added successfully.",
@@ -253,7 +273,7 @@ const CloudinarUploud = () => {
             errorData.message || `Request failed with status ${response.status}`
           );
         }
-        getImages(1);
+        getImages(1, sortOrder, false);
         // ✅ التصحيح الثالث: قراءة البيانات المرجعة (عادة تكون JSON)
         const uploadedImages = await response.json();
         console.log("Upload successful:", uploadedImages);
@@ -311,7 +331,7 @@ const CloudinarUploud = () => {
         );
         if (response.ok) {
           // ✅ استدعاء دالة جلب الصور لتحديث الـ state
-          await getImages(1);
+          await getImages(1, sortOrder, false);
           Swal.fire("Deleted!", "تم حذف الصورة بنجاح.", "success");
         } else {
           const errorData = await response.json();
@@ -350,7 +370,7 @@ const CloudinarUploud = () => {
         );
         if (response.ok) {
           // ✅ استدعاء دالة جلب الصور لتحديث الـ state
-          await getImages(1);
+          await getImages(1, sortOrder, false);
           Swal.fire("Deleted!", "تم حذف الصور بنجاح.", "success");
         } else {
           const errorData = await response.json();

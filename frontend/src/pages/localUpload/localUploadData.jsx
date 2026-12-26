@@ -15,6 +15,7 @@ import {
   Skeleton
 } from "@mui/material";
 import { useState } from "react";
+import { cloudinaryUrl } from "../../utils/perf";
 
 const LocalUploadData = ({
   handleFileChange,
@@ -143,10 +144,10 @@ const LocalUploadData = ({
                 )}
                 
                   <img
-                    srcSet={`${img}?w=164&h=164&fit=crop&auto=format&dpr=2 2x`}
-                    src={img}
+                    src={cloudinaryUrl(img)}
                     alt={""}
                     loading="lazy"
+                    decoding="async"
                     style={{ maxHeight: "200px", display: isLoaded ? 'block' : 'none', }}
                     width={"cover"}
                     onLoad={() => setIsLoaded(true)} // تحديث الحالة عند اكتمال التحميل

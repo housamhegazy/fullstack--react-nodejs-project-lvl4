@@ -5,6 +5,7 @@ import {
   Divider,
   IconButton,
   Paper,
+  Skeleton,
   Tooltip,
   Typography,
 } from "@mui/material";
@@ -19,27 +20,30 @@ import { Delete, Edit, RemoveRedEye } from "@mui/icons-material";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios"; // استيراد Axios
 import Swal from "sweetalert2";
-import LoadingPage from "../../components/loading/loadingPage";
 import { useSelector } from "react-redux";
+import { readListCache, writeListCache } from "../../utils/perf";
 const Customers = () => {
-  const localTheme = localStorage.getItem("localTheme");
-  const defaultMode =
-    localTheme === null ? "light" : localTheme === "light" ? "light" : "dark";
-
   const {user,isAuthenticated,isLoadingAuth} = useSelector(state => state.auth);
 
   const navigate = useNavigate();
-  const [customers, setcustomers] = useState([]); // State to store fetched customers
-  const [loading, setLoading] = useState(true); // State for loading indicator
+  const cacheKey = user?._id ? `customers-cache:${user._id}` : null;
+  const [customers, setcustomers] = useState(() => {
+    const cached = cacheKey ? readListCache(cacheKey) : null;
+    return Array.isArray(cached) ? cached : [];
+  }); // State to store fetched customers (seeded from cache for instant render)
+  const [loading, setLoading] = useState(customers.length < 1); // Skeleton only when nothing cached
   const [error, setError] = useState(null); // State for error messages
 
   // Function to fetch all customers
-  const fetchcustomers = async () => {
+  // useCache=false after delete/delete-all so stale cached rows never flash back.
+  const fetchcustomers = async (useCache = true) => {
     const userId = user?._id;
-    // if (!userId) {
-    //   return;
-    // }
-    setLoading(true);
+    const key = userId ? `customers-cache:${userId}` : null;
+    const cached = useCache && key ? readListCache(key) : null;
+    const hasCached = Array.isArray(cached) && cached.length > 0;
+    if (hasCached) setcustomers(cached); // render cached instantly, refetch below
+    // Only show the skeleton when there is nothing (cached or current) to show.
+    setLoading(!hasCached && customers.length < 1);
     setError(null); // Clear previous errors
     try {
       console.log("FULL URL = ", `${import.meta.env.VITE_BACKEND_URL}/api/allcustomers/${userId}`);
@@ -50,10 +54,15 @@ const Customers = () => {
           withCredentials: true,
         }
       );
-      setcustomers(response.data);
+      const fresh = Array.isArray(response.data) ? response.data : [];
+      setcustomers(fresh);
+      if (key) writeListCache(key, fresh);
     } catch (err) {
       console.error("Failed to fetch customers:", err);
-      setError("Failed to load customers. Please try again later.");
+      // Keep showing cached/current rows instead of an error page if we have any.
+      if (!hasCached && customers.length < 1) {
+        setError("Failed to load customers. Please try again later.");
+      }
     } finally {
       setLoading(false);
     }
@@ -91,7 +100,7 @@ const Customers = () => {
             withCredentials: true,
           }
         );
-        fetchcustomers();
+        fetchcustomers(false);
         // عرض رسالة نجاح بعد الحذف
         Swal.fire("Deleted!", "The customer has been deleted.", "success");
       } catch (err) {
@@ -123,7 +132,7 @@ const Customers = () => {
             withCredentials: true,
           }
         );
-        fetchcustomers();
+        fetchcustomers(false);
         // عرض رسالة نجاح بعد الحذف
         Swal.fire("Deleted!", "The customer has been deleted.", "success");
       } catch (err) {
@@ -149,11 +158,39 @@ const Customers = () => {
       </Box>
     );
   }
-  if (loading) {
+  if (loading && customers.length < 1) {
     return (
-      <>
-        <LoadingPage mode={defaultMode} />
-      </>
+      <Box aria-busy="true" aria-label="Loading customers">
+        <Typography sx={{ textAlign: "center" }} component={"h4"} variant="h6">
+          All Customers
+        </Typography>
+        <TableContainer component={Paper} sx={{ mt: 2 }}>
+          <Table sx={{ minWidth: 650 }} aria-label="loading customers">
+            <TableHead>
+              <TableRow>
+                {["Name", "Age", "Phone", "Country", "Email", "Action"].map(
+                  (head) => (
+                    <TableCell key={head} align="center">
+                      {head}
+                    </TableCell>
+                  )
+                )}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {[...Array(6)].map((_, row) => (
+                <TableRow key={row}>
+                  {[...Array(6)].map((__, cell) => (
+                    <TableCell key={cell} align="center">
+                      <Skeleton variant="text" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
     );
   }
   if (customers.length < 1) {

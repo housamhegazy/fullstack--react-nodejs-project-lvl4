@@ -14,6 +14,7 @@ import {
   Button,
   Alert,
   CircularProgress,
+  Skeleton,
 } from "@mui/material";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -125,16 +126,26 @@ useEffect(() => {
   }
   if (loading) {
     return (
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center", 
-          alignItems: "center",
-          height: "80vh",
-          flexDirection: "column",
-        }}
-      >loading...</Box>
-  );}
+      <Container component="main" maxWidth="lg" sx={{ py: 4 }} aria-busy="true" aria-label="Loading search results">
+        <Skeleton variant="text" width="40%" height={48} sx={{ mx: "auto", mb: 4 }} />
+        <TableContainer component={Paper} sx={{ width: "100%" }}>
+          <Table sx={{ minWidth: 650 }} aria-label="loading search results">
+            <TableBody>
+              {[...Array(6)].map((_, row) => (
+                <TableRow key={row}>
+                  {[...Array(6)].map((__, cell) => (
+                    <TableCell key={cell}>
+                      <Skeleton variant="text" />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Container>
+    );
+  }
 
   return (
     <Container component="main" maxWidth="lg" sx={{ py: 4 }}>

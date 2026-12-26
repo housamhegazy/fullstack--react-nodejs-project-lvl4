@@ -17,6 +17,7 @@ import axios from "axios";
 import Swal from "sweetalert2";
 import { DeleteForever, Edit } from "@mui/icons-material";
 import { useSelector } from "react-redux";
+import { cloudinaryUrl } from "../utils/perf";
 
 const EditProfile = () => {
   const navigate = useNavigate();
@@ -262,7 +263,8 @@ const EditProfile = () => {
                 {/* 1. الصورة الشخصية الحالية أو المعاينة */}
                 <Avatar
                   // استخدم الصورة الموجودة في الـ 'user' أو 'preview' إذا كان يتم الرفع
-                  src={preview || user?.avatar || "path/to/default/avatar.png"}
+                  src={cloudinaryUrl(preview || user?.avatar || "path/to/default/avatar.png")}
+                  slotProps={{ img: { loading: "lazy", decoding: "async" } }}
                   sx={{ width: 100, height: 100, mx: "auto" }}
                 />
 

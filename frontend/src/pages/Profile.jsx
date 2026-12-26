@@ -35,6 +35,7 @@ import LoadingPage from "../components/loading/loadingPage";
 import Swal from "sweetalert2";
 import { clearAuthUser } from "../Redux/authSlice";
 import { useSignOutMutation } from "../Redux/userApi";
+import { cloudinaryUrl } from "../utils/perf";
 
 const Profile = () => {
   const theme = useTheme();
@@ -149,13 +150,14 @@ const Profile = () => {
                 objectFit: "cover",
               }} // لضمان الملاءمة بدون تشويه }}
               alt={user ? user.fullName : ""}
-              src={
+              src={cloudinaryUrl(
                 user
                   ? user.avatar
                     ? user.avatar
                     : "https://cdn.pixabay.com/photo/2015/10/05/22/37/blank-profile-picture-973460_1280.png"
                   : ""
-              }
+              )}
+              slotProps={{ img: { loading: "lazy", decoding: "async" } }}
             ></Avatar>
 
             <Typography

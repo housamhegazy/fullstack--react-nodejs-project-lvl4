@@ -14,6 +14,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Search } from "@mui/icons-material";
 import { useSelector } from "react-redux";
+import { cloudinaryUrl } from "../utils/perf";
 
 const AppBarComponent = ({ handleDrawerToggle, drawerWidth }) => {
   // @ts-ignore
@@ -165,7 +166,8 @@ const AppBarComponent = ({ handleDrawerToggle, drawerWidth }) => {
           <Avatar
             sx={{ cursor: "pointer" }}
             alt={user?user.fullName:""}
-            src= {user&& user.avatar && user.avatar}
+            src={cloudinaryUrl(user && user.avatar)}
+            slotProps={{ img: { loading: "lazy", decoding: "async" } }}
           />
         </Toolbar>
       </AppBar>

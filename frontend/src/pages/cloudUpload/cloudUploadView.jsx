@@ -31,6 +31,7 @@ import {
   FormControl,
   InputLabel,
 } from "@mui/material";
+import { cloudinaryUrl } from "../../utils/perf";
 
 const CloudUploadView = ({
   loading,
@@ -419,10 +420,10 @@ const CloudUploadView = ({
                       onClick={() => handleOpenImageDialog(img)}
                     >
                       <img
-                        srcSet={`${img.imageUrl}?w=164&h=164&fit=crop&auto=format&dpr=2 2x`}
-                        src={img.imageUrl}
+                        src={cloudinaryUrl(img.imageUrl)}
                         alt={""}
                         loading="lazy"
+                        decoding="async"
                         style={{
                           maxHeight: "200px",
                         }}
@@ -515,8 +516,10 @@ const CloudUploadView = ({
 
                 {/* الصورة بالحجم الكامل */}
                 <img
-                  src={selectedImage.imageUrl}
+                  src={cloudinaryUrl(selectedImage.imageUrl)}
                   alt={selectedImage.public_id}
+                  loading="lazy"
+                  decoding="async"
                   style={{ width: "100%", height: "auto", display: "block" }}
                 />
               </DialogContent>
